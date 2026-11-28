@@ -1,0 +1,10 @@
+Thu Nov 26 03:11:35 PM UTC 2026
+6.8.0-147-generic
+ 15:11:35 up 38 days, 10 min,  1 user,  load average: 0.00, 0.72, 3.10
+cs471-hotness pts/0        2026-11-26 13:56 (x.x.x.x)
+cs471-hotness pts/1        2026-11-26 15:11 (tmux(152676).%0)
+     48 performance
+no_turbo=1
+numa_balancing=0
+thp=[always] madvise never
+941462c Apply dynamic scheduling to cc_sv hooking loop

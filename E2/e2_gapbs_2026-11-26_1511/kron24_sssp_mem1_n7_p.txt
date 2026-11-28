@@ -1,0 +1,11 @@
+# started on Thu Nov 26 15:49:15 2026
+
+
+ Performance counter stats for 'env OMP_NUM_THREADS=8 numactl --physcpubind=0,2,4,6,8,10,12,14 --membind=1 ./sssp -f benchmark/graphs/kron24.wsg -n 7' (3 runs):
+
+   201,463,672,447      cycles                                                                  ( +-  0.54% )
+    68,282,767,897      instructions                     #    0.34  insn per cycle              ( +-  0.02% )
+   157,218,684,522      cycle_activity.stalls_l2_pending                                        ( +-  0.70% )
+
+           12.4726 +- 0.0207 seconds time elapsed  ( +-  0.17% )
+

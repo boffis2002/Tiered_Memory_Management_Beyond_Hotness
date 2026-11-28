@@ -1,0 +1,14 @@
+Fri Nov 27 04:38:56 PM UTC 2026
+6.8.0-147-generic
+ 16:38:56 up 39 days,  1:38,  1 user,  load average: 0.21, 0.11, 0.04
+cs471-hotness pts/0        2026-11-27 13:57 (x.x.x.x)
+cs471-hotness pts/1        2026-11-27 16:38 (tmux(163522).%0)
+be263aebfc90af109f0272df014061d9  ./twoarr
+ M interc/Makefile
+ M interc/ldlib.c
+ M prof/ldlib.c
+ M run/proc_obj_e.py
+ff FAST=0x401111,0x40111e SLOW=
+ss FAST= SLOW=0x401111,0x40111e
+afast FAST=0x401111 SLOW=0x40111e
+bfast FAST=0x40111e SLOW=0x401111

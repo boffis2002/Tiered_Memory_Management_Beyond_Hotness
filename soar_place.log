@@ -1,0 +1,58 @@
+14:31:46 rep 1 fast
+  exit 0
+14:32:01 rep 1 slow
+  exit 0
+14:32:27 rep 1 ic_fast
+/home/cs471-hotness/hotness/soar_place.sh: line 48: 161242 Segmentation fault      (core dumped) numactl --physcpubind=$CPUS env OMP_NUM_THREADS=8 LD_PRELOAD="$SOAR/interc/ldlib.so" SOAR_FAST="${FAST[$c]}" SOAR_SLOW="${SLOW[$c]}" ./bc -f "$G" -i 1 -n 5 > "$log" 2>&1
+  exit 139
+14:32:35 rep 1 soar10
+/home/cs471-hotness/hotness/soar_place.sh: line 48: 161252 Segmentation fault      (core dumped) numactl --physcpubind=$CPUS env OMP_NUM_THREADS=8 LD_PRELOAD="$SOAR/interc/ldlib.so" SOAR_FAST="${FAST[$c]}" SOAR_SLOW="${SLOW[$c]}" ./bc -f "$G" -i 1 -n 5 > "$log" 2>&1
+  exit 139
+14:32:43 rep 1 soar25
+/home/cs471-hotness/hotness/soar_place.sh: line 48: 161261 Segmentation fault      (core dumped) numactl --physcpubind=$CPUS env OMP_NUM_THREADS=8 LD_PRELOAD="$SOAR/interc/ldlib.so" SOAR_FAST="${FAST[$c]}" SOAR_SLOW="${SLOW[$c]}" ./bc -f "$G" -i 1 -n 5 > "$log" 2>&1
+  exit 139
+14:32:51 rep 1 notier
+/home/cs471-hotness/hotness/soar_place.sh: line 48: 161270 Segmentation fault      (core dumped) numactl --physcpubind=$CPUS env OMP_NUM_THREADS=8 LD_PRELOAD="$SOAR/interc/ldlib.so" SOAR_FAST="${FAST[$c]}" SOAR_SLOW="${SLOW[$c]}" ./bc -f "$G" -i 1 -n 5 > "$log" 2>&1
+  exit 139
+14:32:59 rep 2 fast
+  exit 0
+14:33:14 rep 2 slow
+  exit 0
+14:33:40 rep 2 ic_fast
+/home/cs471-hotness/hotness/soar_place.sh: line 48: 161301 Segmentation fault      (core dumped) numactl --physcpubind=$CPUS env OMP_NUM_THREADS=8 LD_PRELOAD="$SOAR/interc/ldlib.so" SOAR_FAST="${FAST[$c]}" SOAR_SLOW="${SLOW[$c]}" ./bc -f "$G" -i 1 -n 5 > "$log" 2>&1
+  exit 139
+14:33:48 rep 2 soar10
+/home/cs471-hotness/hotness/soar_place.sh: line 48: 161310 Segmentation fault      (core dumped) numactl --physcpubind=$CPUS env OMP_NUM_THREADS=8 LD_PRELOAD="$SOAR/interc/ldlib.so" SOAR_FAST="${FAST[$c]}" SOAR_SLOW="${SLOW[$c]}" ./bc -f "$G" -i 1 -n 5 > "$log" 2>&1
+  exit 139
+14:33:56 rep 2 soar25
+/home/cs471-hotness/hotness/soar_place.sh: line 48: 161319 Segmentation fault      (core dumped) numactl --physcpubind=$CPUS env OMP_NUM_THREADS=8 LD_PRELOAD="$SOAR/interc/ldlib.so" SOAR_FAST="${FAST[$c]}" SOAR_SLOW="${SLOW[$c]}" ./bc -f "$G" -i 1 -n 5 > "$log" 2>&1
+  exit 139
+14:34:04 rep 2 notier
+/home/cs471-hotness/hotness/soar_place.sh: line 48: 161328 Segmentation fault      (core dumped) numactl --physcpubind=$CPUS env OMP_NUM_THREADS=8 LD_PRELOAD="$SOAR/interc/ldlib.so" SOAR_FAST="${FAST[$c]}" SOAR_SLOW="${SLOW[$c]}" ./bc -f "$G" -i 1 -n 5 > "$log" 2>&1
+  exit 139
+14:34:12 rep 3 fast
+  exit 0
+14:34:27 rep 3 slow
+  exit 0
+14:34:53 rep 3 ic_fast
+/home/cs471-hotness/hotness/soar_place.sh: line 48: 161359 Segmentation fault      (core dumped) numactl --physcpubind=$CPUS env OMP_NUM_THREADS=8 LD_PRELOAD="$SOAR/interc/ldlib.so" SOAR_FAST="${FAST[$c]}" SOAR_SLOW="${SLOW[$c]}" ./bc -f "$G" -i 1 -n 5 > "$log" 2>&1
+  exit 139
+14:35:01 rep 3 soar10
+/home/cs471-hotness/hotness/soar_place.sh: line 48: 161368 Segmentation fault      (core dumped) numactl --physcpubind=$CPUS env OMP_NUM_THREADS=8 LD_PRELOAD="$SOAR/interc/ldlib.so" SOAR_FAST="${FAST[$c]}" SOAR_SLOW="${SLOW[$c]}" ./bc -f "$G" -i 1 -n 5 > "$log" 2>&1
+  exit 139
+14:35:09 rep 3 soar25
+/home/cs471-hotness/hotness/soar_place.sh: line 48: 161382 Segmentation fault      (core dumped) numactl --physcpubind=$CPUS env OMP_NUM_THREADS=8 LD_PRELOAD="$SOAR/interc/ldlib.so" SOAR_FAST="${FAST[$c]}" SOAR_SLOW="${SLOW[$c]}" ./bc -f "$G" -i 1 -n 5 > "$log" 2>&1
+  exit 139
+14:35:17 rep 3 notier
+/home/cs471-hotness/hotness/soar_place.sh: line 48: 161391 Segmentation fault      (core dumped) numactl --physcpubind=$CPUS env OMP_NUM_THREADS=8 LD_PRELOAD="$SOAR/interc/ldlib.so" SOAR_FAST="${FAST[$c]}" SOAR_SLOW="${SLOW[$c]}" ./bc -f "$G" -i 1 -n 5 > "$log" 2>&1
+  exit 139
+--- summary (mean trial time, s)
+fast     2.749  (15 trials)
+Total                     2564.44            0.19         2564.63
+slow     4.955  (15 trials)
+Total                        3.80         2560.94         2564.74
+ic_fast  awk: cmd. line:1: fatal: division by zero attempted
+soar10   awk: cmd. line:1: fatal: division by zero attempted
+soar25   awk: cmd. line:1: fatal: division by zero attempted
+notier   awk: cmd. line:1: fatal: division by zero attempted
+FINITO: /home/cs471-hotness/hotness/results/soar_place_bc_urand24_2026-11-27_1431

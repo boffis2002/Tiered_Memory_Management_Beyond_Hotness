@@ -1,0 +1,13 @@
+# started on Thu Nov 26 15:25:05 2026
+
+
+ Performance counter stats for 'env OMP_NUM_THREADS=8 numactl --physcpubind=0,2,4,6,8,10,12,14 --membind=1 ./cc -f benchmark/graphs/urand24.sg -n 16' (3 runs):
+
+   217,732,057,109      cycles                                                                  ( +-  0.34% )
+    57,693,022,900      instructions                     #    0.26  insn per cycle              ( +-  0.18% )
+     2,556,006,610      offcore_requests.demand_data_rd                                         ( +-  0.03% )
+   711,564,220,825      offcore_requests_outstanding.demand_data_rd                                        ( +-  1.11% )
+   204,354,699,021      offcore_requests_outstanding.cycles_with_demand_data_rd                                        ( +-  0.28% )
+
+           12.2051 +- 0.0651 seconds time elapsed  ( +-  0.53% )
+

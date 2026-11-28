@@ -1,0 +1,20 @@
+Fri Nov 27 05:26:06 PM UTC 2026
+6.8.0-147-generic
+ 17:26:06 up 39 days,  2:25,  1 user,  load average: 0.04, 2.44, 3.33
+cs471-hotness pts/0        2026-11-27 13:57 (x.x.x.x)
+cs471-hotness pts/1        2026-11-27 17:26 (tmux(165451).%0)
+05a387f2f5738ca5aa8d4b0304ba5638  ./bc
+b5d3656580d34f4f0a8f4fbab9ceb088  ./pr
+a78c2d8f5f73d29a66f59ae87478c173  ./sssp
+ M interc/Makefile
+ M interc/ldlib.c
+ M prof/ldlib.c
+ M run/proc_obj_e.py
+# rerun after fix 5 (2026-11-27): conditions that crashed, plus a check that already worked
+kron24:bc:-i_1_-n_5 fast - -
+kron24:bc:-i_1_-n_5 slow - -
+kron24:bc:-i_1_-n_5 soar10 0x4060ec,0x40649e,0x407312,0x407721 0x407350,0x40dfcb,0x40739e,0x4072b3,0x40df60,0x40df2a
+kron24:bc:-i_1_-n_5 ft10 0x40df2a,0x40dfcb,0x4060ec 0x40649e,0x407312,0x407721,0x407350,0x40739e,0x4072b3,0x40df60
+urand24:sssp:-n_5 fast - -
+urand24:sssp:-n_5 slow - -
+urand24:sssp:-n_5 soar10 0x4093fb,0x405ef9,0x40de04,0x409687,0x40dd69 0x40dd99,0x405f63

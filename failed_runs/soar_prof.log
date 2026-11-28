@@ -1,0 +1,31 @@
+/home/cs471-hotness/hotness/soar_prof.sh: line 38: 160639 Segmentation fault      (core dumped) env SOAR_OUT="$OUT/raw" LD_PRELOAD="$SOAR/prof/ldlib.so" OMP_NUM_THREADS=8 numactl --physcpubind=$CPUS --membind=0 ./bc -f "$G" -i 4 -n 1 > "$OUT/log" 2>&1
+bc exit code 139
+--- check
+/home/cs471-hotness/hotness/results/soar_prof_bc_urand24_2026-11-27_1402:
+total 1452
+drwxrwxr-x  3 cs471-hotness cs471-hotness    4096 Nov 27 14:11 .
+drwxrwxr-x 12 cs471-hotness cs471-hotness    4096 Nov 27 14:02 ..
+-rw-rw-r--  1 cs471-hotness cs471-hotness     650 Nov 27 14:02 context.txt
+-rw-rw-r--  1 cs471-hotness cs471-hotness       0 Nov 27 14:02 log
+-rw-rw-r--  1 cs471-hotness cs471-hotness    1008 Nov 27 14:11 pebs_addr.txt
+-rw-------  1 cs471-hotness cs471-hotness   49262 Nov 27 14:11 pebs.data
+-rw-r--r--  1 cs471-hotness cs471-hotness 1401930 Nov 27 14:11 perf.data
+-rw-rw-r--  1 cs471-hotness cs471-hotness     189 Nov 27 14:11 perf_record.err
+drwxrwxr-x  2 cs471-hotness cs471-hotness    4096 Nov 27 14:02 raw
+
+/home/cs471-hotness/hotness/results/soar_prof_bc_urand24_2026-11-27_1402/raw:
+total 8
+drwxrwxr-x 2 cs471-hotness cs471-hotness 4096 Nov 27 14:02 .
+drwxrwxr-x 3 cs471-hotness cs471-hotness 4096 Nov 27 14:11 ..
+PEBS samples: 28
+3366171.014863711: fffff591cb0f3eb0
+3366204.987351056: fffff591c4635cf0
+3366237.090868710: fffff591c5b333b0
+intervals: 5468
+     0.200293797      <not counted>      cycles                                                                
+     0.200293797      <not counted>      cycle_activity.stalls_l2_pending                                      
+     0.200293797      <not counted>      offcore_requests.demand_data_rd                                       
+     0.200293797      <not counted>      offcore_requests_outstanding.cycles_with_demand_data_rd                                      
+big allocations (>= 4 KB) by call site:
+cat: '/home/cs471-hotness/hotness/results/soar_prof_bc_urand24_2026-11-27_1402/raw/data.raw.*': No such file or directory
+FINITO: /home/cs471-hotness/hotness/results/soar_prof_bc_urand24_2026-11-27_1402

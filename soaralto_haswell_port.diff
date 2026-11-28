@@ -1,0 +1,533 @@
+diff --git a/src/microbenchmark/src/bench b/src/microbenchmark/src/bench
+index c251699..bcc60ab 100755
+Binary files a/src/microbenchmark/src/bench and b/src/microbenchmark/src/bench differ
+diff --git a/src/microbenchmark/src/utils.c b/src/microbenchmark/src/utils.c
+index a167d85..6143cb9 100644
+--- a/src/microbenchmark/src/utils.c
++++ b/src/microbenchmark/src/utils.c
+@@ -11,6 +11,7 @@
+ 
+ #include <string.h>
+ #include <sys/ioctl.h>
++#include <sys/mman.h>
+ #include <sys/syscall.h>
+ 
+ void set_default(header_t *header)
+@@ -30,12 +31,14 @@ void set_default(header_t *header)
+     header->ratio = 0.0;
+ }
+ 
++int use_thp = 0; /* E2: -H */
++
+ int parse_arg(int argc, char *argv[], header_t *header)
+ {
+     int opt;
+     set_default(header);
+     header->num_chains = 1;
+-    while ((opt = getopt(argc, argv, "t:i:r:b:I:R:A:B:C:")) != -1) {
++    while ((opt = getopt(argc, argv, "t:i:r:b:I:R:A:B:C:H")) != -1) {
+         switch (opt) {
+         case 't':
+             header->num_thread = atoi(optarg);
+@@ -57,6 +60,9 @@ int parse_arg(int argc, char *argv[], header_t *header)
+         case 'C': /* E2: number of independent chains */
+             header->num_chains = atoi(optarg);
+             break;
++        case 'H': /* E2: transparent huge pages on buffers */
++            use_thp = 1;
++            break;
+         case 'R':
+             header->ratio = atof(optarg);
+             break;
+@@ -82,6 +88,8 @@ int init_buf(uint64_t size, int node, char **alloc_ptr)
+         fprintf(stderr,"ERROR: numa_alloc_onnode\n");
+         return -1;
+     }
++    if (use_thp && madvise(ptr, size, MADV_HUGEPAGE) != 0)
++        perror("madvise(MADV_HUGEPAGE)");
+     page_size = (unsigned long)getpagesize();
+     page_cnt = (size / page_size);
+     idx = 0;
+@@ -89,6 +97,15 @@ int init_buf(uint64_t size, int node, char **alloc_ptr)
+         ptr[idx] = 0;
+         idx += page_size;
+     }
++    if (use_thp) {
++        FILE *f = fopen("/proc/self/smaps_rollup", "r");
++        char line[256];
++        while (f && fgets(line, sizeof line, f))
++            if (strncmp(line, "AnonHugePages:", 14) == 0)
++                fprintf(stderr, "thp %s", line);
++        if (f)
++            fclose(f);
++    }
+     *alloc_ptr = ptr;
+     return 0;
+ }
+diff --git a/src/microbenchmark/src/utils.h b/src/microbenchmark/src/utils.h
+index d714cbd..c2ceb86 100644
+--- a/src/microbenchmark/src/utils.h
++++ b/src/microbenchmark/src/utils.h
+@@ -47,6 +47,7 @@ typedef struct header_struct {
+     volatile int halt;
+ } header_t;
+ 
++extern int use_thp;
+ int parse_arg(int argc, char *argv[], header_t *header);
+ 
+ int init_buf(uint64_t size, int node, char **alloc_ptr);
+diff --git a/src/soar/interc/Makefile b/src/soar/interc/Makefile
+index abd7342..39461ca 100644
+--- a/src/soar/interc/Makefile
++++ b/src/soar/interc/Makefile
+@@ -1,4 +1,4 @@
+-CFLAGS=-Wall -g -ggdb3 -O0 -lnuma
++CFLAGS=-Wall -g -ggdb3 -O0 -ftls-model=initial-exec -lnuma
+ LDFLAGS=-lnuma
+ 
+ .PHONY: all clean
+diff --git a/src/soar/interc/ldlib.c b/src/soar/interc/ldlib.c
+index 31ef13d..ddcd459 100644
+--- a/src/soar/interc/ldlib.c
++++ b/src/soar/interc/ldlib.c
+@@ -16,6 +16,7 @@
+ #include <new>
+ #include <sys/types.h>
+ #include <numa.h>
++#include <sys/mman.h> /* fix 7 */
+ 
+ #define ARR_SIZE 550000            /* Max number of malloc per core */
+ #define MAX_TID 512                /* Max number of tids to profile */
+@@ -79,6 +80,24 @@ static int __thread _in_trace = 0;
+ static __attribute__((unused)) int in_first_dlsym = 0;
+ static char empty_data[32];
+ 
++/* fix 3: bootstrap allocator used while m_init runs (dlsym may allocate) */
++static int in_init = 0;
++static char boot_buf[1 << 16];
++static size_t boot_off = 0;
++static void *boot_alloc(size_t sz)
++{
++    sz = (sz + 15) & ~(size_t) 15;
++    if (boot_off + sz > sizeof boot_buf)
++        return NULL;
++    void *p = boot_buf + boot_off;
++    boot_off += sz;
++    return p;   /* static storage, never reused: already zero for calloc */
++}
++static int in_boot(void *p)
++{
++    return (char *) p >= boot_buf && (char *) p < boot_buf + sizeof boot_buf;
++}
++
+ static void *(*libc_malloc)(size_t);
+ static void *(*libc_calloc)(size_t, size_t);
+ static void *(*libc_realloc)(void *, size_t);
+@@ -151,7 +170,7 @@ int get_trace(size_t *size, void **strings)
+             break;
+     }
+ #else
+-    *size = backtrace(strings, 10);
++    *size = backtrace(strings, CALLCHAIN_SIZE); /* fix: was 10, array has CALLCHAIN_SIZE slots */
+ #endif
+     _in_trace = 0;
+     return 0;
+@@ -164,44 +183,140 @@ int _getpid()
+     return pid = getpid();
+ }
+ 
+-int check_trace(void *string, size_t sz)
++/* Haswell port: call sites from the environment, e.g. SOAR_FAST=0x4052ab,0x405f10 */
++static int in_list(const char *site, const char *env)
+ {
+-    char *ptr = (char *) string;
+-    char *objs[] = {"405fb2", "406d68", "406fe7", "406d27", \
+-        "40b69c", "406cc3", "406db6", "40b62e"};
+-    int start = 0;
+-    int end = 8;
+-    int k1 = 7;
+-    int k2 = 8;
+-    for (int i = start; i < k1; i += 1) {
+-        if (strstr(ptr, objs[i]) != NULL) {
+-            return 0;
+-        }
+-    }
+-    for (int i = k1; i < k2; i += 1) {
+-        if (strstr(ptr, objs[i]) != NULL) {
+-            return -1;
++    const char *list = getenv(env);
++    char item[64];
++    while (list && *list) {
++        size_t n = strcspn(list, ",");
++        if (n > 0 && n < sizeof item) {
++            memcpy(item, list, n);
++            item[n] = '\0';
++            if (strstr(site, item) != NULL)
++                return 1;
+         }
++        list += n + (list[n] == ',');
+     }
+-    for (int i = k2; i < end; i += 1) {
+-        if (strstr(ptr, objs[i]) != NULL) {
++    return 0;
++}
++
++int check_trace(void *string, size_t sz)
++{
++    char *ptr = (char *) string;
++    if (in_list(ptr, "SOAR_FAST"))
++        return 0;
++    if (in_list(ptr, "SOAR_SLOW"))
++        return 1;
++    return -1;
++}
++
++/* debug: SIGSEGV stack trace */
++#include <signal.h>
++static char segv_stack[1 << 16];
++static void segv_handler(int sig)
++{
++    void *bt[64];
++    int n = backtrace(bt, 64);
++    write(2, "SOAR_SEGV stack:\n", 17);
++    backtrace_symbols_fd(bt, n, 2);
++    _exit(139);
++}
++static void install_segv(void)
++{
++    if (!getenv("SOAR_SEGV"))
++        return;
++    stack_t ss;
++    memset(&ss, 0, sizeof ss);
++    ss.ss_sp = segv_stack;
++    ss.ss_size = sizeof segv_stack;
++    sigaltstack(&ss, NULL);
++    struct sigaction sa;
++    memset(&sa, 0, sizeof sa);
++    sa.sa_handler = segv_handler;
++    sa.sa_flags = SA_ONSTACK;
++    sigaction(SIGSEGV, &sa, NULL);
++    void *tmp[2];
++    backtrace(tmp, 2); /* loads libgcc_s now, not inside the handler */
++}
++/* end debug */
++
++/* fix 2: numeric match of the call site (return address), no backtrace_symbols:
++ * SOAR_FAST / SOAR_SLOW = comma-separated hex addresses, e.g. 0x40649e,0x407312 */
++static int in_list_num(uintptr_t site, const char *env)
++{
++    const char *p = getenv(env);
++    while (p && *p) {
++        char *end;
++        uintptr_t v = (uintptr_t) strtoull(p, &end, 16);
++        if (end == p)
++            break;
++        if (v == site)
+             return 1;
+-        }
++        p = (*end == ',') ? end + 1 : end;
+     }
++    return 0;
++}
++
++static int check_site(uintptr_t site)
++{
++    if (in_list_num(site, "SOAR_FAST"))
++        return 0;
++    if (in_list_num(site, "SOAR_SLOW"))
++        return 1;
+     return -1;
+ }
+ 
++/* fix 6: SOAR_SPLIT=0x<site>:<bytes>, first <bytes> of that object on node 0, rest on node 1 */
++static size_t split_bytes(uintptr_t site)
++{
++    const char *p = getenv("SOAR_SPLIT");
++    if (!p || !*p)
++        return 0;
++    char *end;
++    uintptr_t v = (uintptr_t) strtoull(p, &end, 16);
++    if (v != site || *end != ':')
++        return 0;
++    return (size_t) strtoull(end + 1, NULL, 10);
++}
++
++static void *split_alloc(size_t sz, size_t fast)
++{
++    const size_t huge = 2ul << 20;
++    void *p = mmap(NULL, sz, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0); /* fix 7 */
++    if (p == MAP_FAILED)
++        return NULL;
++    fast -= fast % huge;
++    if (fast > sz)
++        fast = sz;
++    if (fast > 0)
++        numa_tonode_memory(p, fast, 0);
++    if (sz > fast)
++        numa_tonode_memory((char *) p + fast, sz - fast, 1);
++    return p;
++}
++
++/* fix 5: the table is shared by all threads */
++static pthread_mutex_t seg_lock = PTHREAD_MUTEX_INITIALIZER;
++static int seg_hi = 0;   /* slots [seg_hi, MAX_OBJECTS) were never used */
++
+ void record_seg(unsigned long addr, size_t size)
+ {
+     int i;
++    pthread_mutex_lock(&seg_lock);
+     for (i = 0; i < MAX_OBJECTS; i += 1) {
+         struct addr_seg *seg = &addr_segs[i];
+         if (seg->start == 0 && seg->end == 0) {
+             seg->start = addr;
+             seg->end = addr + size;
++            if (i >= seg_hi)
++                seg_hi = i + 1;
++            pthread_mutex_unlock(&seg_lock);
+             return;
+         }
+     }
++    pthread_mutex_unlock(&seg_lock);
++    fprintf(stderr, "SOAR interc: segment table full\n");
+ }
+ 
+ size_t check_seg(unsigned long addr)
+@@ -209,7 +324,8 @@ size_t check_seg(unsigned long addr)
+     int i;
+     size_t size_to_free;
+     size_to_free = 0;
+-    for (i = 0; i < MAX_OBJECTS; i += 1) {
++    pthread_mutex_lock(&seg_lock);
++    for (i = 0; i < seg_hi; i += 1) {
+         struct addr_seg *seg = &addr_segs[i];
+         if (seg->start <= addr && seg->end > addr) {
+             size_to_free = (size_t) (seg->end - addr);
+@@ -222,11 +338,14 @@ size_t check_seg(unsigned long addr)
+             break;
+         }
+     }
++    pthread_mutex_unlock(&seg_lock);
+     return size_to_free;
+ }
+ 
+ extern "C" void *malloc(size_t sz)
+ {
++    if (in_init) /* fix 3 */
++        return libc_malloc ? libc_malloc(sz) : boot_alloc(sz);
+     if (!libc_malloc)
+         m_init();
+     void *addr;
+@@ -242,10 +361,12 @@ extern "C" void *malloc(size_t sz)
+     }
+     if (sz > 4096 && !_in_trace && log_arr) {
+         if (log_arr->callchain_size >= 4) {
+-            char **strings = backtrace_symbols (log_arr->callchain_strings, log_arr->callchain_size);
+-            int ret = check_trace(strings[3], sz);
+-            libc_free(strings);
+-            if (ret > -1) {
++            int ret = check_site((uintptr_t) log_arr->callchain_strings[3]); /* fix 2 */
++            size_t fastb = split_bytes((uintptr_t) log_arr->callchain_strings[3]); /* fix 6 */
++            if (fastb > 0) {
++                addr = split_alloc(sz, fastb);
++                record_seg((unsigned long)addr, sz);
++            } else if (ret > -1) {
+                 addr = numa_alloc_onnode(sz, ret);
+                 record_seg((unsigned long)addr, sz);
+             } else {
+@@ -263,10 +384,9 @@ extern "C" void *malloc(size_t sz)
+ extern "C" void *calloc(size_t nmemb, size_t size)
+ {
+     void *addr;
+-    if (!libc_calloc) {
+-        memset(empty_data, 0, sizeof(*empty_data));
+-        addr = empty_data;
+-    } else {
++    if (in_init || !libc_calloc) /* fix 3 */
++        return libc_calloc ? libc_calloc(nmemb, size) : boot_alloc(nmemb * size);
++    {
+         addr = libc_calloc(nmemb, size);
+     }
+     if (!_in_trace && libc_calloc) {
+@@ -284,6 +404,13 @@ extern "C" void *calloc(size_t nmemb, size_t size)
+ 
+ extern "C" void *realloc(void *ptr, size_t size)
+ {
++    if (in_boot(ptr)) { /* fix 3 */
++        void *n = malloc(size);
++        size_t avail = (size_t) (boot_buf + sizeof boot_buf - (char *) ptr);
++        if (n)
++            memcpy(n, ptr, size < avail ? size : avail);
++        return n;
++    }
+     void *addr = libc_realloc(ptr, size);
+     if (!_in_trace) {
+         struct log *log_arr = get_log();
+@@ -332,6 +459,8 @@ extern "C" int posix_memalign(void **ptr, size_t align, size_t sz)
+ 
+ extern "C" void free(void *p)
+ {
++    if (in_boot(p) || !libc_free) /* fix 3 */
++        return;
+     if (!_in_trace && libc_free) {
+         size_t size_to_free = check_seg((unsigned long) p);
+         if (size_to_free > 0) {
+@@ -347,7 +476,7 @@ extern "C" void free(void *p)
+     /* libc_free(p); */
+ }
+ 
+-void *operator new(size_t sz) throw(std::bad_alloc)
++void *operator new(size_t sz)
+ {
+     return malloc(sz);
+ }
+@@ -357,7 +486,7 @@ void *operator new(size_t sz, const std::nothrow_t &) throw()
+     return malloc(sz);
+ }
+ 
+-void *operator new[](size_t sz) throw(std::bad_alloc)
++void *operator new[](size_t sz)
+ {
+     return malloc(sz);
+ }
+@@ -434,6 +563,10 @@ void __attribute__((destructor)) bye(void)
+ 
+ void __attribute__((constructor)) m_init(void)
+ {
++    if (in_init || libc_posix_memalign) /* fix 3 */
++        return;
++    in_init = 1;
++    install_segv(); /* debug */
+     libc_malloc = (void * ( *)(size_t))dlsym(RTLD_NEXT, "malloc");
+     libc_realloc = (void * ( *)(void *, size_t))dlsym(RTLD_NEXT, "realloc");
+     libc_calloc = (void * ( *)(size_t, size_t))dlsym(RTLD_NEXT, "calloc");
+@@ -443,4 +576,5 @@ void __attribute__((constructor)) m_init(void)
+     libc_mmap64 = (void * ( *)(void *, size_t, int, int, int, off_t))dlsym(RTLD_NEXT, "mmap64");
+     libc_memalign = (void * ( *)(size_t, size_t))dlsym(RTLD_NEXT, "memalign");
+     libc_posix_memalign = (int ( *)(void **, size_t, size_t))dlsym(RTLD_NEXT, "posix_memalign");
++    in_init = 0;
+ }
+diff --git a/src/soar/prof/ldlib.c b/src/soar/prof/ldlib.c
+index 9fc7d7b..fd8194f 100644
+--- a/src/soar/prof/ldlib.c
++++ b/src/soar/prof/ldlib.c
+@@ -54,17 +54,14 @@ static size_t log_index[MAX_TID];
+ 
+ void __attribute__((constructor)) m_init(void);
+ 
+-#ifdef __x86_64__
++#include <time.h>
++/* Haswell port: CLOCK_MONOTONIC in ns, same clock as perf record -k CLOCK_MONOTONIC */
+ #define rdtscll(val) { \
+-    unsigned int __a,__d;                                        \
+-    asm volatile("rdtsc" : "=a" (__a), "=d" (__d));              \
+-    (val) = ((unsigned long)__a) | (((unsigned long)__d)<<32);   \
++    struct timespec __ts;                                        \
++    clock_gettime(CLOCK_MONOTONIC, &__ts);                       \
++    (val) = (uint64_t)__ts.tv_sec * 1000000000ull + __ts.tv_nsec; \
+ }
+ 
+-#else
+-#define rdtscll(val) __asm__ __volatile__("rdtsc" : "=A" (val))
+-#endif
+-
+ static int __thread _in_trace = 0;
+ #define get_bp(bp) asm("movq %%rbp, %0" : "=r" (bp) :)
+ 
+@@ -85,7 +82,8 @@ static int (*libc_posix_memalign)(void **, size_t, size_t);
+ FILE *open_file(int tid)
+ {
+     char buff[125];
+-    sprintf(buff, "/mnt/sda4/data.raw.%d", tid);
++    const char *dir = getenv("SOAR_OUT");
++    snprintf(buff, sizeof buff, "%s/data.raw.%d", dir ? dir : ".", tid);
+ 
+     FILE *dump = fopen(buff, "a+");
+     if (!dump) {
+@@ -155,7 +153,7 @@ int get_trace(size_t *size, void **strings)
+             break;
+     }
+ #else
+-    *size = backtrace(strings, 10);
++    *size = backtrace(strings, CALLCHAIN_SIZE); /* fix: was 10, array has CALLCHAIN_SIZE slots */
+ #endif
+     _in_trace = 0;
+     return 0;
+@@ -274,7 +272,7 @@ extern "C" void free(void *p)
+     libc_free(p);
+ }
+ 
+-void *operator new(size_t sz) throw(std::bad_alloc)
++void *operator new(size_t sz)
+ {
+     return malloc(sz);
+ }
+@@ -284,7 +282,7 @@ void *operator new(size_t sz, const std::nothrow_t &) throw()
+     return malloc(sz);
+ }
+ 
+-void *operator new[](size_t sz) throw(std::bad_alloc)
++void *operator new[](size_t sz)
+ {
+     return malloc(sz);
+ }
+diff --git a/src/soar/run/proc_obj_e.py b/src/soar/run/proc_obj_e.py
+index 600ab4c..c70a346 100644
+--- a/src/soar/run/proc_obj_e.py
++++ b/src/soar/run/proc_obj_e.py
+@@ -30,13 +30,17 @@ obj_deletes = []
+ color_map = {}
+ interval = 1000000000
+ 
+-cmap = matplotlib.cm.get_cmap('Blues')
++cmap = matplotlib.colormaps['Blues']
+ 
+ directory = "alloc"
+ 
+-events = ["cycles", "CYCLE_ACTIVITY.STALLS_L3_MISS", \
+-  "OFFCORE_REQUESTS.DEMAND_DATA_RD", \
+-  "OFFCORE_REQUESTS_OUTSTANDING.CYCLES_WITH_DEMAND_DATA_RD"]
++# Haswell port: stalls_l2_pending replaces STALLS_L3_MISS (absent on Haswell)
++events = ["cycles", "cycle_activity.stalls_l2_pending", \
++  "offcore_requests.demand_data_rd", \
++  "offcore_requests_outstanding.cycles_with_demand_data_rd"]
++# SOAR_MODE=paper: K(AOL) and AOL thresholds of the paper; p: score from P only
++SOAR_MODE = os.environ.get("SOAR_MODE", "paper")
++assert SOAR_MODE in ("paper", "p"), SOAR_MODE
+ 
+ def get_time():
+   current_time = datetime.datetime.now()
+@@ -331,7 +335,7 @@ def rank_objs_r(accesses_perf_with_addr_range, new_ts, est_dram_sd, a_lat, is_ml
+         all_acc += content[obj1][0]
+       has_mlp = 0
+       for obj2 in content.keys():
+-        if all_acc > 0 and a_lat[i] <= 80:
++        if all_acc > 0 and a_lat[i] <= 80 and SOAR_MODE == "paper":
+           has_mlp = 1
+       for obj in content.keys():
+         if all_acc == 0:
+@@ -562,9 +566,9 @@ def main():
+   perf_interval = int((end_time - start_time) / len(perf_data[events[0]]))
+   new_ts = [t for t in range(int(start_time), int(end_time), perf_interval)]
+   new_ts = new_ts[:-1]
+-  demand_data_rd_idx = events.index("OFFCORE_REQUESTS.DEMAND_DATA_RD")
+-  cyc_demand_data_rd_idx = events.index("OFFCORE_REQUESTS_OUTSTANDING.CYCLES_WITH_DEMAND_DATA_RD")
+-  l3_stall_idx = events.index("CYCLE_ACTIVITY.STALLS_L3_MISS")
++  demand_data_rd_idx = events.index("offcore_requests.demand_data_rd")
++  cyc_demand_data_rd_idx = events.index("offcore_requests_outstanding.cycles_with_demand_data_rd")
++  l3_stall_idx = events.index("cycle_activity.stalls_l2_pending")
+   cyc_idx = events.index("cycles")
+   demand_data_rd = np.asarray(perf_data[events[demand_data_rd_idx]])
+   cyc_demand_data_rd = np.asarray(perf_data[events[cyc_demand_data_rd_idx]])
+@@ -573,7 +577,11 @@ def main():
+ 
+   l3_stall_per_cyc = l3_stall/cyc
+   a_lat = cyc_demand_data_rd/demand_data_rd
+-  est_dram_sd_2 = [l3_stall_per_cyc[i]/(24.67/a_lat[i]+0.87) for i in range(len(a_lat))]
++  if SOAR_MODE == "paper":
++    est_dram_sd_2 = [l3_stall_per_cyc[i]/(24.67/a_lat[i]+0.87) for i in range(len(a_lat))]
++  else:  # E2: K is constant on this platform, so it does not change the ranking
++    est_dram_sd_2 = list(l3_stall_per_cyc)
++  print("SOAR_MODE", SOAR_MODE)
+ 
+   # PLOT
+   plot_perf_data(new_ts, a_lat, plots_path, \

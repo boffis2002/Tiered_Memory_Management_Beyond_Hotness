@@ -1,0 +1,13 @@
+# started on Thu Nov 26 11:14:43 2026
+
+
+ Performance counter stats for 'numactl --cpunodebind=0 --membind=1 ./bench -H -R 0.0 -i 0 -A 1024 -r 1 -C 8' (3 runs):
+
+    36,013,712,859      cycles                                                                  ( +-  0.19% )
+     3,426,743,597      instructions                     #    0.10  insn per cycle              ( +-  0.00% )
+        99,857,283      offcore_requests.demand_data_rd                                         ( +-  0.01% )
+    89,168,850,441      offcore_requests_outstanding.demand_data_rd                                        ( +-  1.64% )
+    28,498,947,615      offcore_requests_outstanding.cycles_with_demand_data_rd                                        ( +-  4.68% )
+
+           14.4644 +- 0.0275 seconds time elapsed  ( +-  0.19% )
+

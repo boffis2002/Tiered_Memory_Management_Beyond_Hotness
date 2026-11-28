@@ -1,0 +1,40 @@
+proc_obj_e.py:521: DeprecationWarning: The argument `dtypes` for `read_csv` is deprecated. It has been renamed to `schema_overrides`.
+  df_addr = pl.read_csv("addr.csv", dtypes={"time": pl.UInt64, "addr": pl.UInt64})
+17:45:38
+2
+17:45:38 BEFORE get_alloc_data
+max_time 3375392163804589
+17:45:38 AFTER allocs
+17:45:38 AFTER deallocs
+shape: (2, 6)
+┌──────────────────┬────────────┬─────────────────┬──────┬──────────┬──────────────┐
+│ time             ┆ size       ┆ addr            ┆ type ┆ obj_name ┆ dealloc_time │
+│ ---              ┆ ---        ┆ ---             ┆ ---  ┆ ---      ┆ ---          │
+│ u64              ┆ i64        ┆ u64             ┆ i64  ┆ str      ┆ u64          │
+╞══════════════════╪════════════╪═════════════════╪══════╪══════════╪══════════════╡
+│ 3375376903394307 ┆ 1073741824 ┆ 124912738758672 ┆ 1    ┆ 0x401111 ┆ null         │
+│ 3375376903405084 ┆ 1073741824 ┆ 124911665012752 ┆ 1    ┆ 0x40111e ┆ null         │
+└──────────────────┴────────────┴─────────────────┴──────┴──────────┴──────────────┘
+17:45:38 AFTER joined
+17:45:38 AFTER get_alloc_data
+{'0x401111', '0x40111e'}
+SOAR_MODE p
+17:45:38 AFTER plot_perf_data
+BEFORE check_obj_accesses_perf
+running...
+merge
+1
+17:45:38 Returned accesses_perf_with_addr_range
+AFTER check_obj_accesses_perf
+-----------------------------
+0x401111
+0x40111e
+{'0x401111': np.float64(19.404862798754408), '0x40111e': np.float64(37.905764886159275)}
+{'0x401111': 71, '0x40111e': 70}
+{'0x40111e': 1, '0x401111': 2}
+-----------------------------
+{'0x401111': 1073741824.0, '0x40111e': 1073741824.0}
+0x401111
+0x40111e
+17:45:38 Ranking FINISHED
+-----------------------------

@@ -15,3 +15,17 @@
 Status Report/*.log
 Project Proposal/*.log
 Project Presentation/*.log
+
+# Experiment outputs (*.out) are data, not LaTeX files: keep them in the result directories
+!soar_*_20*/**/*.out
+!E2/e2_*/**/*.out
+!failed_runs/**/*.out
+
+# Local only: full copy of the server results (duplicates the result directories) and the
+# authors' SoarAlto code (our changes are in soaralto_haswell_port.diff)
+server_results_backup/
+soar_src/
+
+# Python bytecode
+__pycache__/
+*.pyc

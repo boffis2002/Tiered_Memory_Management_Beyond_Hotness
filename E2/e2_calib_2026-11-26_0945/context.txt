@@ -1,0 +1,13 @@
+Thu Nov 26 09:45:42 AM UTC 2026
+6.8.0-147-generic
+ 09:45:42 up 37 days, 18:44,  1 user,  load average: 0.00, 0.11, 0.09
+cs471-hotness pts/0        2026-11-26 09:28 (x.x.x.x)
+     48 performance
+no_turbo=1
+numa_balancing=0
+e9977371c2129572f2bab324c600e82b4b66da98
+ src/microbenchmark/src/bench   | Bin 22344 -> 22432 bytes
+ src/microbenchmark/src/main.c  |  37 ++++++++++++++++++++++++++-----------
+ src/microbenchmark/src/utils.c |   6 +++++-
+ src/microbenchmark/src/utils.h |   1 +
+ 4 files changed, 32 insertions(+), 12 deletions(-)

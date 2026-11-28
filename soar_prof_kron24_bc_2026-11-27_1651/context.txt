@@ -1,0 +1,12 @@
+Fri Nov 27 04:51:30 PM UTC 2026
+6.8.0-147-generic
+ 16:51:30 up 39 days,  1:50,  1 user,  load average: 2.33, 0.62, 0.30
+cs471-hotness pts/0        2026-11-27 13:57 (x.x.x.x)
+cs471-hotness pts/1        2026-11-27 16:50 (tmux(163790).%0)
+./bc: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=e37a5bf5edf1b107dc370a8e95e0757693d68e97, for GNU/Linux 3.2.0, not stripped
+05a387f2f5738ca5aa8d4b0304ba5638  ./bc
+ M interc/Makefile
+ M interc/ldlib.c
+ M prof/ldlib.c
+ M run/proc_obj_e.py
+cmd: ./bc -f benchmark/graphs/kron24.sg -i 1 -n 5

@@ -1,0 +1,2 @@
+[ perf record: Woken up 5 times to write data ]
+[ perf record: Captured and wrote 1.042 MB /home/cs471-hotness/hotness/results/soar_prof_kron24_pr_2026-11-27_1651/pebs.data (22395 samples) ]

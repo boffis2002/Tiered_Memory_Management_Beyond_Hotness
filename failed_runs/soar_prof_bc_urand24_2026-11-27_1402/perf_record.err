@@ -1,0 +1,2 @@
+[ perf record: Woken up 1 times to write data ]
+[ perf record: Captured and wrote 0.015 MB /home/cs471-hotness/hotness/results/soar_prof_bc_urand24_2026-11-27_1402/pebs.data (28 samples) ]

@@ -1,0 +1,163 @@
+\documentclass[10pt,a4paper]{article}
+% Standalone draft of the E2 section for the final report.
+% To merge: copy from \section{E2...} to the end of the results discussion, and the figures/ files.
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2cm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\expandafter\def\expandafter\UrlBreaks\expandafter{\UrlBreaks\do\_}
+\usepackage{float}
+\usepackage[compact]{titlesec}
+\usepackage{enumitem}
+\setlist{nosep}
+
+\begin{document}
+
+\section{E2: Slowdown Predictors}
+
+\subsection{Goal}
+Liu et al.\ model the slowdown of a workload whose data is on the slow tier as
+$S = K(\text{AOL}) \cdot P$, where $P$ is the fraction of cycles stalled on
+memory, measured with all data on the fast tier, and
+$K(\text{AOL}) = 1/(a + b/\text{AOL})$ corrects for memory-level parallelism.
+On their platform $a = 0.87$ and $b = 24.67$. E2 tests whether this model holds
+on our machine: we calibrate $a$ and $b$ with a microbenchmark, then compare the
+Pearson correlation of $P$, $K_{\text{paper}} \cdot P$ and our own calibrated
+$K \cdot P$ with the slowdown measured on GAPBS.
+
+\subsection{Method}
+All runs use 8 threads (1 for the microbenchmark) pinned to socket~0. Data is
+allocated on node~0 (fast) or node~1 (slow, about $1.5\times$ the local latency).
+The CPU frequency is fixed (governor \texttt{performance}, no turbo) and NUMA
+balancing is disabled; the settings are restored after each run. Counters are
+collected with \texttt{perf stat} in two groups, each repeated 3 times:
+cycles, instructions, $N$ = \path{offcore_requests.demand_data_rd},
+$C$ = \path{offcore_requests_outstanding.cycles_with_demand_data_rd}; and
+\path{cycle_activity.stalls_l2_pending}. We use $\text{AOL} = C/N$ and
+$P = \text{stalls\_l2\_pending}/\text{cycles}$.
+
+To exclude setup (buffer initialisation, graph loading), every configuration is
+run twice, with a short and a long kernel, and we use the difference of the
+counters: microbenchmark with \texttt{-i 0} and \texttt{-i K}; GAPBS with
+\texttt{-n 1} and \texttt{-n N}, $N$ chosen so that the kernel lasts about 9\,s.
+The slowdown is $S = t_{\text{node 1}}/t_{\text{node 0}} - 1$, with $t$ the loop
+time of the microbenchmark or the mean GAPBS trial time.
+
+\paragraph{Calibration workloads.} We extended the microbenchmark with
+\texttt{-C N}: $N$ cursors walk the same shuffled circular list (1\,GB), so the
+core keeps about $N$ independent misses in flight. We use $N = 1, 2, 4, 8, 16$
+and a sequential scan, which together span AOL from 15 to 225 cycles.
+
+\paragraph{Test set.} Six GAPBS kernels (bc, bfs, pr, cc, sssp, tc) on two
+graphs with $2^{24}$ vertices and average degree 16 (\texttt{kron24},
+\texttt{urand24}). tc on \texttt{kron24} is excluded (76\,s per trial), which
+leaves 11 workloads.
+
+\subsection{Anomaly: Page Walks with 4\,KB Pages}
+With 4\,KB pages the slowdown fell from $+47\%$ at $N=1$ to $+2\%$ at $N=16$
+(Figure~\ref{fig:e2calib}), which would have strongly supported an MLP-dependent
+$K$. The TLB counters showed otherwise: at high $N$ the page walker was busy for
+82\% of the cycles (\path{dtlb_load_misses.walk_duration}). The page walks, not
+the memory accesses, limited the throughput, and they were equally slow on both
+nodes, which hid the slow tier. We therefore added \texttt{-H}, which requests
+transparent huge pages (2\,MB) for the buffers with \texttt{madvise}, and ran GAPBS with
+THP set to \texttt{always} (about 4.4\,GB of huge pages during the runs).
+All the results below use huge pages.
+
+\subsection{Results}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.48\textwidth]{figures/e2_calib.pdf}
+  \caption{Calibration: slowdown of pointer chasing with $N$ chains on the remote
+  node. With 4\,KB pages, page walks hide the slow tier at high MLP; with 2\,MB
+  pages the slowdown stays at about $+50\%$ for every $N$.}
+  \label{fig:e2calib}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{lrrrrrr}
+    \toprule
+    & c1 & c2 & c4 & c8 & c16 & seq \\
+    \midrule
+    AOL (cycles)  & 225 & 116 & 68 & 36 & 29 & 15 \\
+    $P$           & 0.96 & 0.93 & 0.83 & 0.82 & 0.73 & 0.70 \\
+    $S$           & 0.53 & 0.52 & 0.48 & 0.52 & 0.51 & 0.36 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Calibration with 2\,MB pages (AOL and $P$ from the local run).}
+  \label{tab:e2calib}
+\end{table}
+
+\paragraph{Calibration.} With huge pages the slowdown of pointer chasing is
+about $+50\%$ for every $N$, i.e.\ the latency ratio of the two nodes
+(Table~\ref{tab:e2calib}). Fitting $P/S = a + b/\text{AOL}$ gives $a = 1.68$,
+$b = 1.60$ with $R^2 = 0.04$: $K$ does not depend on AOL. Fitting the
+pointer-chasing points only gives $R^2 = 0.97$ but $b = -11.7$, i.e.\ the opposite
+sign to the paper, because $P$ decreases with $N$ while $S$ does not. On this
+platform $K$ is effectively a constant ($K_{\text{const}} = \overline{S/P} = 0.59$).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{figures/e2_test.pdf}
+  \caption{Test set: measured slowdown of 11 GAPBS workloads against $P$ (left)
+  and against the paper's model $K_{\text{paper}}(\text{AOL}) \cdot P$ (right).}
+  \label{fig:e2test}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{lrr}
+    \toprule
+    Predictor & Pearson $r$ & Mean abs.\ error \\
+    \midrule
+    $P$                                          & 0.79 & --   \\
+    $K_{\text{paper}}(\text{AOL}) \cdot P$       & 0.17 & 0.23 \\
+    $K_{\text{ours}}(\text{AOL}) \cdot P$        & 0.78 & 0.21 \\
+    $K_{\text{const}} \cdot P$                   & 0.79 & 0.20 \\
+    \midrule
+    \multicolumn{3}{l}{\footnotesize For comparison: MPKI $r = 0.75$, $1/\text{AOL}$ $r = 0.50$.} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Correlation of the predictors with the measured slowdown on the test set.}
+  \label{tab:e2test}
+\end{table}
+
+\paragraph{Test set.} The slowdowns range from $+29\%$ (urand tc) to $+114\%$
+(urand pr). $P$ alone correlates well with them ($r = 0.79$), while the paper's
+$K(\text{AOL})$ lowers the correlation to $r = 0.17$ (Table~\ref{tab:e2test},
+Figure~\ref{fig:e2test}). The worst case is urand tc: it has the highest AOL
+(140 cycles), so $K_{\text{paper}}$ predicts one of the largest slowdowns, but it
+has the smallest one. Our calibrated $K$ is almost constant and keeps the
+correlation of $P$. All the models underestimate the slowdown: the best constant
+for GAPBS would be $\overline{S/P} = 0.86$, against $0.59$ from the calibration.
+
+\subsection{Discussion}
+\begin{itemize}
+  \item \textbf{$K(\text{AOL})$ is not reproduced.} On a remote NUMA node the
+  extra latency is the same for every request, so the slowdown does not depend
+  on MLP and $K$ is a constant. The AOL correction of the paper is presumably
+  specific to its slow tier, which is slower ($\approx 2.1\times$) and has less bandwidth.
+  \item \textbf{$P$ ranks workloads well} ($r = 0.79$), which is what a
+  placement policy needs. It does not predict the size of the slowdown: the
+  constant calibrated on the microbenchmark does not transfer to GAPBS.
+  \item \textbf{Slowdowns above the latency ratio.} urand pr ($+114\%$) and
+  urand bc ($+76\%$) exceed the $+50\%$ latency ratio. They have the highest
+  MPKI (up to 179), so we suspect bandwidth contention on the inter-socket link,
+  which neither $P$ nor AOL captures. We have not measured the link traffic, so
+  this remains a hypothesis.
+\end{itemize}
+
+\paragraph{Limitations.} $P$ uses \path{stalls_l2_pending} instead of the LLC
+stall event of the paper, which does not exist on Haswell, and overestimates
+stalls. The test set has 11 workloads from one suite, and all results come from
+a single machine whose slow tier is a remote NUMA node, not CXL memory.
+
+\end{document}

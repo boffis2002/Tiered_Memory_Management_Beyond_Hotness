@@ -1,0 +1,12 @@
+Fri Nov 27 04:51:07 PM UTC 2026
+6.8.0-147-generic
+ 16:51:07 up 39 days,  1:50,  1 user,  load average: 0.08, 0.11, 0.13
+cs471-hotness pts/0        2026-11-27 13:57 (x.x.x.x)
+cs471-hotness pts/1        2026-11-27 16:50 (tmux(163790).%0)
+./pr: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=97e76f191b18b797f55c1447e8ff74f9bb4b273e, for GNU/Linux 3.2.0, not stripped
+b5d3656580d34f4f0a8f4fbab9ceb088  ./pr
+ M interc/Makefile
+ M interc/ldlib.c
+ M prof/ldlib.c
+ M run/proc_obj_e.py
+cmd: ./pr -f benchmark/graphs/urand24.sg -n 3

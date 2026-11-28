@@ -1,0 +1,14 @@
+Thu Nov 26 10:45:43 AM UTC 2026
+6.8.0-147-generic
+ 10:45:43 up 37 days, 19:44,  1 user,  load average: 0.18, 0.21, 0.35
+cs471-hotness pts/0        2026-11-26 09:28 (x.x.x.x)
+cs471-hotness pts/1        2026-11-26 10:45 (tmux(146876).%0)
+     48 performance
+no_turbo=1
+numa_balancing=0
+thp=always [madvise] never
+a5999b3 E2: -C N independent pointer-chasing chains
+ src/microbenchmark/src/bench   | Bin 22432 -> 22720 bytes
+ src/microbenchmark/src/utils.c |  19 ++++++++++++++++++-
+ src/microbenchmark/src/utils.h |   1 +
+ 3 files changed, 19 insertions(+), 1 deletion(-)

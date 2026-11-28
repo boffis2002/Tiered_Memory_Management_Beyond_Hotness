@@ -1,0 +1,13 @@
+# started on Thu Nov 26 15:39:55 2026
+
+
+ Performance counter stats for 'env OMP_NUM_THREADS=8 numactl --physcpubind=0,2,4,6,8,10,12,14 --membind=0 ./bfs -f benchmark/graphs/kron24.sg -n 61' (3 runs):
+
+   149,431,472,577      cycles                                                                  ( +-  0.16% )
+    80,653,768,426      instructions                     #    0.54  insn per cycle              ( +-  0.01% )
+     2,346,411,690      offcore_requests.demand_data_rd                                         ( +-  0.11% )
+   318,402,492,289      offcore_requests_outstanding.demand_data_rd                                        ( +-  2.33% )
+   107,426,307,409      offcore_requests_outstanding.cycles_with_demand_data_rd                                        ( +-  1.17% )
+
+            8.9530 +- 0.0328 seconds time elapsed  ( +-  0.37% )
+

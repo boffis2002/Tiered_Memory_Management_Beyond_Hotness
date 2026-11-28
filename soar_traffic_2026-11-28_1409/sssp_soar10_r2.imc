@@ -1,0 +1,12 @@
+# started on Sat Nov 28 14:11:38 2026
+
+
+ Performance counter stats for 'system wide':
+
+S0        1         130,655.57 MiB  uncore_imc/cas_count_read/                                            
+S0        1          16,882.67 MiB  uncore_imc/cas_count_write/                                           
+S1        1          35,481.86 MiB  uncore_imc/cas_count_read/                                            
+S1        1             613.15 MiB  uncore_imc/cas_count_write/                                           
+
+      11.730354386 seconds time elapsed
+

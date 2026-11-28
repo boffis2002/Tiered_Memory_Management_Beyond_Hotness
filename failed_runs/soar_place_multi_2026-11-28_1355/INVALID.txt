@@ -1,0 +1,1 @@
+E3 sweep with SOAR_SPLIT before fix 7: libnuma numa_alloc() pre-faulted every page on node 0, so all split objects were entirely on node 0 (numastat, /proc/pid/numa_maps). Conditions with a split are invalid; replaced by soar_place_multi_2026-11-28_1429.
