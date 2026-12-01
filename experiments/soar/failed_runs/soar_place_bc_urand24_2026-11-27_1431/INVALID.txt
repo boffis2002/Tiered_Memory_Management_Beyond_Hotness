@@ -1,0 +1,1 @@
+First placement run of bc-urand24: fast and slow are valid, but every run with the placement library (ic_fast, soar10, soar25, notier) segfaulted (exit 139) because of bugs in the authors' library (see the appendix of the report). Replaced by soar_place_bc_urand24_2026-11-27_1525.

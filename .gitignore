@@ -11,20 +11,18 @@
 *.bbl
 *.blg
 
-# LaTeX logs only: the .log files in the repository root are experiment data
-Status Report/*.log
-Project Proposal/*.log
-Project Presentation/*.log
+# LaTeX logs only: the .log files under experiments/ are experiment data
+docs/**/*.log
+report/*.log
+poster/*.log
 
 # Experiment outputs (*.out) are data, not LaTeX files: keep them in the result directories
-!soar_*_20*/**/*.out
-!E2/e2_*/**/*.out
-!failed_runs/**/*.out
+!experiments/**/results/**/*.out
+!experiments/**/failed_runs/**/*.out
 
-# Local only: full copy of the server results (duplicates the result directories) and the
-# authors' SoarAlto code (our changes are in soaralto_haswell_port.diff)
-server_results_backup/
-soar_src/
+# Local only: full copy of the server results and the authors' SoarAlto code
+# (our changes are in experiments/soar/soaralto_haswell_port.diff)
+local_only/
 
 # Python bytecode
 __pycache__/

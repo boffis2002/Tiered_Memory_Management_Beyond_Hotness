@@ -1,0 +1,1 @@
+SOAR profiling of bc-urand24, first attempt: LD_PRELOAD was applied to numactl itself, which crashed in ld.so (stack overflow) after 9 minutes; no usable profile. Fixed by setting LD_PRELOAD with env after numactl; replaced by soar_prof_bc_urand24_2026-11-27_1425.
