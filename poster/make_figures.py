@@ -82,6 +82,12 @@ for ax, col, name, r in ((axes[0], 2, "$P$ (stall fraction)", 0.79),
         kron = w[0].startswith("kron")
         ax.scatter(w[col], w[1], s=45, color=BLUE if kron else ORANGE, marker="o" if kron else "s",
                    edgecolor="white", lw=0.8)
+    xs, ys = [w[col] for w in rows], [w[1] for w in rows]
+    slope, icpt = st.linear_regression(xs, ys)  # least-squares line
+    ylim = ax.get_ylim()  # keep the axis of the points alone
+    ax.plot([min(xs), max(xs)], [slope * min(xs) + icpt, slope * max(xs) + icpt],
+            color=GREY, lw=1.5, ls="--", zorder=0)
+    ax.set_ylim(ylim)
     ax.set_xlabel(name)
     ax.set_title(f"r = {r:.2f}", color=INK)
 axes[0].set_ylabel("measured slowdown")
@@ -90,6 +96,7 @@ axes[0].scatter([], [], s=45, color=ORANGE, marker="s", label="urand24")
 axes[0].legend(frameon=False, loc="upper left", handletextpad=0.1)
 fig.tight_layout()
 fig.savefig(OUT / "p_e2.pdf")
+fig.savefig(OUT / "p_e2.png", dpi=2000 / 4.4)  # same pixels as the image in the pptx
 
 # ---- SOAR vs first-touch at 10% DRAM: recovered gap ----
 wls = [("urand24 bc", "bc\nurand"), ("kron24 bc", "bc\nkron"), ("urand24 pr", "pr\nurand"),
