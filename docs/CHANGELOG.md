@@ -15,18 +15,19 @@ Original values (Commands_Log.md, entries 12, 14, 20), restored after every run:
 | Automatic NUMA balancing (`kernel/numa_balancing`) | `1` | `0` |
 | Transparent huge pages (`transparent_hugepage/enabled`) | `madvise` | `always` |
 
-The settings were changed only by a wrapper (`run_fixed.sh`, before it `soar_place_run.sh` and the
+Except for E1, the settings were changed only by a wrapper (`run_fixed.sh`, before it `soar_place_run.sh` and the
 E2 wrapper) that sets them, runs one script and restores them on exit, also after Ctrl-C.
 Runs with these settings (start time = directory name):
 
 | Date | Runs |
 |---|---|
+| 2026-11-11 | E1: `e1_fixed_1737` (set and restored by hand, before the wrapper; transparent huge pages left at `madvise`) |
 | 2026-11-26 | E2: `e2_calib_0945`, `e2_calib_thp_1045`, `e2_gapbs_1422`, `e2_gapbs_1511` |
 | 2026-11-27 | SOAR: `soar_prof_bc_urand24_1402`, `_1425`; `soar_place_bc_urand24_1431`, `_1509`, `_1525`; `soar_prof_twoarr_1637`, `soar_place_twoarr_1638`; `soar_prof_*_1651` (4 workloads); `soar_place_multi_1705`, `_1726` |
 | 2026-11-28 | SOAR: `soar_place_multi_1355`, `soar_traffic_1409`, `soar_place_multi_1429` |
 
-Before 2026-11-26 (E1, provisional runs), check Commands_Log.md: up to its last entry no system
-setting had been changed.
+The provisional runs of 2026-11-09 and 2026-11-10 used the original settings, and so did the TLB
+counters of 2026-11-26 (`e2_tlb_2026-11-26`). The E1 files are in `experiments/e1`.
 
 **Final check, 2026-11-28:** `48 schedutil`, `no_turbo=0`, `numa_balancing=1`,
 THP `always [madvise] never`, no tmux sessions left. Same as the original values.

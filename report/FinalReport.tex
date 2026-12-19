@@ -45,8 +45,8 @@ a two-socket Haswell server, using the remote NUMA node as slow tier and the
 stock Linux kernel. (1) Hot data is not always critical: keeping the cold
 pointer-chasing data in DRAM is 27.5\% faster than keeping the hot sequential
 data there (paper: 34\%). (2) The AOL-based slowdown model does not transfer:
-on our platform every access pattern slows down by about the latency ratio, the
-AOL correction is flat, and the stall fraction $P$ alone predicts the slowdown
+on our platform pointer chasing slows down by about the latency ratio at every
+MLP, the AOL correction is flat, and the stall fraction $P$ alone predicts the slowdown
 better ($r = 0.79$ against $0.17$). (3) \soar{} beats first-touch placement by
 a wide margin: with 10\% of the data in DRAM it recovers 68--91\% of the
 slow-tier loss on four GAPBS workloads, against 2--12\%, and keeps bc-urand at
@@ -144,6 +144,9 @@ the paper's, the reproduction succeeds if the qualitative trends hold.
 \section{Background and Related Work}
 \label{sec:related}
 
+Existing tiering systems rank pages by access frequency or by tier latency;
+\soar{} and \alto{} instead use the stall time that each access causes.
+
 \textbf{Hotness-based tiering.} TPP~\cite{tpp} promotes pages to DRAM when they
 are accessed while on the slow tier and demotes cold pages proactively.
 Linux NUMA balancing tiering (NBT)~\cite{nbt} selects hot pages by the latency
@@ -214,7 +217,8 @@ at the same DRAM capacity.
 \emph{Insight:} if the most stall-heavy objects are placed in DRAM at allocation,
 few migrations are needed later.
 \emph{Test:} \soar{} against NoTier and a static hotness policy on five GAPBS
-workloads at 10--90\% DRAM (E3); the dynamic tiering systems need kernels we did
+workloads at 10\% DRAM (some also at 25\%), and on bc-urand from 10\% to 90\%
+(E3); the dynamic tiering systems need kernels we did
 not install. \emph{Outcome:} holds against NoTier; partly against hotness.
 
 \textbf{Q4: Do the techniques help PolyRack?} \emph{H4:} \soar{} reduces the
@@ -232,9 +236,9 @@ supporting H2, TLB counters showed page walks taking 82\% of the cycles:
 the walks, equally slow on both nodes, hid the slow tier. We repeated E2 with
 huge pages; all later experiments use them.
 \item \textbf{A2, $K$ is flat} (E2). \emph{H2.1:} on a remote NUMA node every
-request pays the same extra latency, so every access pattern slows down by about
-the latency ratio. Supported: with huge pages the slowdown is about $+50\%$ for
-1 to 16 chains.
+request pays the same extra latency, so pointer chasing slows down by about the
+latency ratio at every MLP. Supported: with huge pages the slowdown is about
+$+50\%$ for 1 to 16 chains; the sequential scan loses less ($+36\%$).
 \item \textbf{A3, slowdowns above the latency ratio} (urand pr $+114\%$, urand bc
 $+76\%$). \emph{H2.2:} bandwidth contention on the inter-socket link. Only
 indirectly supported (highest miss rates; the sequential loop of E1 drops from
@@ -244,7 +248,8 @@ workloads the hottest arrays are also the most stall-heavy, so the two criteria
 coincide; they differ only when objects differ in MLP. Tested with twoarr,
 built so that they disagree: \soar{} wins. \emph{H3.2:} the win comes from
 attributing stall time to objects, not from $K(\text{AOL})$. Supported: a score
-from $P$ alone ranks the objects the same way.
+from $P$ alone selects the same objects at 10\% and 25\% DRAM on all five GAPBS
+workloads, and the same first object on twoarr.
 \item \textbf{A5, sssp recovers only 29\%} although its hottest object is in
 DRAM. \emph{H3.3:} PEBS samples only demand loads, so prefetched remote traffic
 is invisible to the profile. Supported by memory-controller counters: 21\% of
@@ -315,6 +320,9 @@ H4: PolyRack & not done & optional; no time left \\
 \section{Methodology}
 \label{sec:method}
 
+We emulate the slow tier with the remote NUMA node of a Haswell server and
+compare placement policies that receive the same amount of DRAM.
+
 \subsection{Platform}
 Table~\ref{tab:platform} compares our server with the paper's platforms. Our
 slow tier is the remote NUMA node: threads run on socket~0 and slow-tier data is
@@ -340,10 +348,11 @@ LLC-stall event & \path{stalls_l2_pending} (proxy) & \path{stalls_l3_miss} \\
 \end{tabular}
 \end{table}
 
-\textbf{Run settings.} All workloads use 8 threads pinned to socket~0 (one
-thread for the microbenchmarks), the \texttt{performance} governor with turbo
-disabled, automatic NUMA balancing disabled and transparent huge pages enabled.
-A wrapper script applies these settings, runs one experiment and restores the
+\textbf{Run settings.} GAPBS workloads use 8 threads pinned to socket~0, E1 two threads
+and the other microbenchmarks one. All measurements use the
+\texttt{performance} governor with turbo disabled and automatic NUMA balancing
+disabled. GAPBS, twoarr and the final E2 calibration use 2\,MB transparent huge
+pages; E1 and the first E2 calibration use 4\,KB pages. From E2 on, a wrapper script applies these settings, runs one experiment and restores the
 defaults, also when interrupted; every change is logged in a changelog on the
 server. Each configuration is repeated 3 times (10 for E1); we report means and
 consider two results different only if they differ by more than the run-to-run
@@ -397,6 +406,10 @@ all slow, 100\% as fast as all fast.
 % =====================================================================
 \section{Results}
 \label{sec:results}
+
+Hotness can pick the wrong data (E1) and the AOL model does not predict our
+slowdowns (E2), but \soar{} recovers most of the slow-tier loss on bc and pr. It
+beats static hotness only on twoarr, and sssp shows what its profile misses.
 
 \subsection{E1: Hot Data Is Not Critical Data}
 \label{sec:e1}
@@ -573,12 +586,17 @@ use remote bandwidth. This explains part of the loss, not all of it.
 % =====================================================================
 \section{Analysis and Discussion}
 
+Two lessons follow from the results: stall time is the right criterion even
+where the AOL model fails, and on graph workloads hotness leads to the same
+placement.
+
 \textbf{The idea holds, the model does not.} On our machine stall time, not
 access frequency, decides what belongs in DRAM (E1, twoarr, E3), and
 profile-guided placement recovers most of the slow-tier loss where first-touch
 recovers almost none. The AOL-based model, however, does not transfer: with a
-remote NUMA node every access pattern slows down by about the latency ratio, so
-$K$ is constant and $P$ alone ranks workloads as well as the model. We expect
+remote NUMA node pointer chasing slows down by about the latency ratio at every
+MLP, so $K$ is almost constant and $P$ alone ranks workloads as well as the
+model. We expect
 the AOL correction to matter on slower tiers with less bandwidth, such as the
 paper's CXL device, but we could not test this.
 
@@ -592,6 +610,9 @@ these ties do not say that \soar{} would only tie with TPP or Nomad.
 % =====================================================================
 \section{Limitations and What We Could Not Do}
 \label{sec:limits}
+
+Our conclusions cover static placement on one NUMA server; we did not test
+dynamic tiering systems, a slower slow tier or PolyRack.
 
 \textbf{Not done, and why.}
 \begin{itemize}
@@ -670,7 +691,6 @@ our changes to the authors' code are in
 \path{experiments/soar/soaralto_haswell_port.diff}, and every change to the
 server is listed in \path{docs/CHANGELOG.md}.
 
-% TODO (authors): add the statement on the use of AI tools if the course policy asks for it.
 
 \appendices
 \section{Changes to the Authors' Artifact}

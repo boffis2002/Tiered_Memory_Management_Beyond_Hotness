@@ -1,0 +1,46 @@
+TLB counters of the pointer-chasing benchmark, 2026-11-26, iccluster113.
+Copied from the terminal output; perf's own output files were not saved.
+Single run per configuration, CPU and memory on node 0, 1 GiB list.
+Default settings: governor schedutil, no_turbo=0, numa_balancing=1, THP madvise.
+Loop only = long run minus the run with i=0 (set-up).
+
+--- 4 KB pages
+command: perf stat -e cycles,dtlb_load_misses.miss_causes_a_walk,dtlb_load_misses.walk_duration,dtlb_load_misses.stlb_hit -- numactl --cpunodebind=0 --membind=0 ./bench -R 0.0 -i <i> -A 1024 -r 0 -C <C>
+
+== C=1 i=0
+pc_time_s 0.0000
+    29,828,057,190      cycles
+        74,684,646      dtlb_load_misses.miss_causes_a_walk
+     2,087,252,408      dtlb_load_misses.walk_duration
+        28,569,646      dtlb_load_misses.stlb_hit
+== C=1 i=10
+pc_time_s 17.9969
+    74,169,729,359      cycles
+       229,025,029      dtlb_load_misses.miss_causes_a_walk
+     6,793,798,679      dtlb_load_misses.walk_duration
+        82,932,820      dtlb_load_misses.stlb_hit
+== C=16 i=0
+pc_time_s 0.0000
+    29,644,879,579      cycles
+        75,303,400      dtlb_load_misses.miss_causes_a_walk
+     2,074,411,977      dtlb_load_misses.walk_duration
+        30,920,902      dtlb_load_misses.stlb_hit
+== C=16 i=40
+pc_time_s 19.1423
+    77,389,270,313      cycles
+       760,591,669      dtlb_load_misses.miss_causes_a_walk
+    41,457,467,959      dtlb_load_misses.walk_duration
+        28,975,743      dtlb_load_misses.stlb_hit
+
+Walk cycles / cycles, loop only:
+  C=1:  (6,793,798,679 - 2,087,252,408) / (74,169,729,359 - 29,828,057,190) = 10.6%
+  C=16: (41,457,467,959 - 2,074,411,977) / (77,389,270,313 - 29,644,879,579) = 82.5%
+
+--- 2 MB pages (-H)
+command: perf stat -e cycles,dtlb_load_misses.walk_duration -- numactl --cpunodebind=0 --membind=0 ./bench -R 0.0 -i 40 -A 1024 -r 0 -C 16 -H
+
+pc_time_s 7.7700
+    44,710,063,302      cycles
+         7,143,181      dtlb_load_misses.walk_duration
+
+Walk cycles / cycles, whole run: 0.02%

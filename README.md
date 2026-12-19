@@ -17,7 +17,7 @@ docs/
   machine_setup/     characterisation of the server
   CHANGELOG.md       every change made to the server and how it was restored
 experiments/
-  run_fixed.sh       runs a script with the fixed settings and restores them (used for every run)
+  run_fixed.sh       runs a script with the fixed settings and restores them (used for every run from E2 on)
   e1/                hot/cold benchmark: results (e1.log, 10 runs, fixed settings),
                      e1_default_settings.log (first 3 runs, turbo on), freq.log, figure script
   e2/                slowdown predictors (AOL model)
