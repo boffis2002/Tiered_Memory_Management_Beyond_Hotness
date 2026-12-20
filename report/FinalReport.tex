@@ -155,7 +155,7 @@ overlap from the ones that stall the CPU.
 Liu et al.~\cite{liu2025tiered} start from the stall fraction $P = \text{LLC-stall cycles}/\text{cycles}$, measured with
 all the data in DRAM. $P$ alone overestimates the slowdown of high-MLP workloads, so they correct it with AOL and they model
 the slowdown as $S = K(\text{AOL})\cdot P$. $K$ is not a constant but a function of AOL, $K = 1/(a + b/\text{AOL})$, where
-$a$ and $b$ are calibrated with microbenchmarks ($a = 0.87$ and $b = 24.67$ on their platform). With this correction, the
+$a$ and $b$ are calibrated with microbenchmarks ($a = 0.87$ and $b = 24.67$ in their artifact). With this correction, the
 correlation with the measured slowdown rises from 0.869 to 0.951.
 
 They have built two policies on this model doing two different jobs. \soar{} is a memory placement system;
@@ -399,7 +399,7 @@ We used the pipeline of the authors~\cite{soaralto}, which has three steps. Firs
 ranks the objects. Finally, a second \texttt{LD\_PRELOAD} library places the objects of the chosen
 call sites on node~0 or on node~1.
 
-The ranking script needs $K(\text{AOL})$ to compute the score of each object. We left the constants of the paper ($a = 0.87$ and
+The ranking script needs $K(\text{AOL})$ to compute the score of each object. We left the constants of the authors' artifact ($a = 0.87$ and
 $b = 24.67$), even if H2 does not hold on our machine, since we wanted to test \soar{} as the authors built it. To check how much
 this choice matters, we also computed the scores using only $P$ (Section~\ref{sec:hot}).
 
@@ -549,7 +549,7 @@ urand24 and on kron24.
 \includegraphics[width=0.85\textwidth]{figures/soar_gapbs.pdf}
 \caption{Recovered gap with 10\% and 25\% of the footprint in DRAM (objects
 placed whole). Hotness is shown where its objects differ from \soar{}'s; on
-sssp all three policies pick the same objects. urand24 bc: \soar{} and
+sssp we ran only \soar{}, since hotness picks the same objects. urand24 bc: \soar{} and
 first-touch from two sessions, each against its own fast/slow runs.}
 \label{fig:gapbs}
 \end{figure*}
