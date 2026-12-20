@@ -8,6 +8,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
 
 OUT = Path(__file__).resolve().parent / "figures"
 OUT.mkdir(exist_ok=True)
@@ -50,11 +51,16 @@ for ax, col, name, r in ((axes[0], 2, "$P$ (local run)", 0.79),
         ax.scatter(w[col], w[1], color=c, s=18)
         if w[0] in ("urand pr", "urand tc", "urand cc", "kron pr"):
             ax.annotate(w[0], (w[col], w[1]), fontsize=6.5, xytext=(3, 2), textcoords="offset points")
+    xs, ys = [w[col] for w in rows], [w[1] for w in rows]
+    m, q = np.polyfit(xs, ys, 1)
+    xl = np.array([min(xs), max(xs)])
+    ax.plot(xl, m * xl + q, color=GREY, lw=1, ls="--")
     ax.set_xlabel(name)
     ax.set_title(f"Pearson r = {r:.2f}", fontsize=9)
 axes[0].set_ylabel("measured slowdown S")
 axes[0].scatter([], [], color=BLUE, s=18, label="kron24")
 axes[0].scatter([], [], color=ORANGE, s=18, label="urand24")
+axes[0].plot([], [], color=GREY, lw=1, ls="--", label="linear fit")
 axes[0].legend(frameon=False, fontsize=7.5, loc="upper left")
 fig.tight_layout()
 fig.savefig(OUT / "e2_test.pdf")

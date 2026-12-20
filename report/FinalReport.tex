@@ -361,7 +361,7 @@ LLC-stall event & \path{stalls_l2_pending} (proxy) & \path{stalls_l3_miss} \\
 \textbf{Run settings.} We used the \texttt{performance} governor, and we disabled turbo and automatic NUMA balancing. Only the
 TLB counters of E2 come from a single run with the default settings. GAPBS workloads use 8 threads pinned to node~0, E1 uses
 two threads and the other microbenchmarks one. GAPBS, twoarr and the final E2 calibration use 2\,MB transparent huge pages,
-while E1 and the first E2 calibration use 4\,KB pages. We repeated each configuration 3 times (10 for E1); a GAPBS run has 5 trials and a twoarr run 4 measured rounds, so the figures report 15 trials and 12 rounds.
+while E1 and the first E2 calibration use 4\,KB pages. We repeated each configuration of E1 10 times and each \soar{} configuration 3 times, while E2 ran each configuration once. A run of bc or sssp has 5 trials and a twoarr run 4 measured rounds, so Figures~\ref{fig:e3} and~\ref{fig:twoarr} report 15 trials and 12 rounds.
 
 We share the server with other teams, so we had to leave it as we found it. From E2 on, a wrapper script applies these
 settings, runs one experiment and restores the original settings, even if the run is interrupted. We also wrote every change
@@ -450,7 +450,7 @@ error bars = standard deviation; (b) main loop of each thread.}
 
 Figure~\ref{fig:e1} shows the results of 10 runs. All-on-DRAM takes $30.33 \pm 0.34$\,s, and All-on-Slow is 44.3\% slower.
 Cold-on-DRAM loses only 8.7\%, while Hot-on-DRAM loses 38.6\%: keeping the cold data in DRAM is 27.5\% faster
-($32.97 \pm 0.09$\,s against $42.05 \pm 0.22$\,s). The paper reports 34\%. H1 holds for the total run time.
+($32.97 \pm 0.09$\,s against $42.05 \pm 0.22$\,s). The paper reports 34\%. Hot-on-DRAM keeps 72.1\% of the All-on-DRAM performance, against 52.4\% in the paper; we expected this, since our slow tier is closer to DRAM. H1 holds for the total run time.
 
 Looking only at the main loops (panel b), we noticed that the difference disappears: the pointer-chasing loop loses 7.3\,s
 when its list is in the slow tier, and the sequential loop loses 7.9\,s when its array is there. Cold-on-DRAM is even slightly
@@ -526,7 +526,7 @@ stalls per miss (H2$'$) & $-0.45$ & -- \\
 \centering
 \includegraphics[width=0.7\textwidth]{figures/e2_test.pdf}
 \caption{E2 test set: measured slowdown against $P$ (left) and against the
-paper's model $K_{\text{paper}}(\text{AOL})\cdot P$ (right).}
+paper's model $K_{\text{paper}}(\text{AOL})\cdot P$ (right). Dashed: least-squares linear fit.}
 \label{fig:e2test}
 \end{figure*}
 
@@ -586,8 +586,7 @@ misses of A overlap, while each miss of B has to wait for the previous one: in t
 5\,ns more, and an access to B about 50\,ns more, which is almost all the extra latency. \soar{} chooses B instead (score of 31.1 against 11.3),
 and B is the critical one: in the slow tier, phase A loses 0.43\,s per round, while phase B loses 1.01\,s. A round takes
 3.11\,s with B in DRAM and 3.69\,s with A (Figure~\ref{fig:twoarr}), so the choice of \soar{} is 18.7\% faster. With the hot
-array in DRAM we get 72.6\% of the all-in-DRAM performance, against 52.4\% in the paper. We expected this, since our slow tier
-is closer to DRAM.
+array in DRAM we get 72.6\% of the all-in-DRAM performance, close to the 72.1\% of E1.
 
 \begin{figure}[t]
 \centering
