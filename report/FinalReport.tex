@@ -246,27 +246,20 @@ in Figure~\ref{fig:tree}):
 Analyzing the TLB counters we noticed that 82\% of the cycles were taken by page walks. The walks are equally slow on both tiers, so they 
 were hiding most of the latency of the slow tier. The measurements for E2 and E3 were taken using larger pages (2MB) to prevent this from happening.
 
-\item \textbf{A2: the slowdown does not depend on MLP} (E2). \emph{H2.1:} on a remote NUMA node every request pays the same extra
-latency, so pointer chasing slows down by about the latency ratio at every MLP. This is supported: with huge
-pages the slowdown is about $+50\%$ for 1 to 16 chains, while the sequential scan loses less ($+36\%$).
+\item \textbf{A2: the slowdown does not depend on MLP.} After moving to larger pages, we expected the slowdown to decrease when accessing more linked lists at the same time, but it was always around 50\%.
+This is the same difference that we measured between the latencies of the two nodes. On a remote NUMA node every access pays the same extra latency, so running more accesses in parallel
+helps both tiers in the same way, and the slowdown stays the same (H2.1).
 
-\item \textbf{A3: some slowdowns are above the latency ratio} (E2, six of the 11
-workloads, up to $+114\%$ on urand pr). \emph{H2.2:} the inter-socket link is a bandwidth bottleneck. This is only indirectly supported, by the sequential
-loop of E1, which drops from 11.0 to 8.2\,GB/s. The miss rate alone does not explain it: kron pr has almost the same
-miss rate as urand pr, but its slowdown is $+59\%$. We did not
-measure the utilisation of the link.
+\item \textbf{A3: some slowdowns are above the latency ratio.} When running the GAPBS workloads for E2, we noticed that six of them were slowed down by more than 50\%, up to 114\% for urand pr, so the latency could not be the only reason.
+Looking back at E1, we noticed that the throughput of the sequential thread was dropping from 11.0 to 8.2\,GB/s when its data was in the slow tier. The link between the two sockets is probably
+limiting the bandwidth (H2.2), but we did not measure it directly.
 
-\item \textbf{A4: \soar{} and hotness give the same result on GAPBS.} \emph{H3.1:} on graph workloads the
-hottest arrays are also the ones that stall the most, so the two policies differ only when the objects have
-different MLP. We tested it with twoarr, which we built so that the two policies disagree, and \soar{} wins.
-\emph{H3.2:} \soar{} wins because it attributes stall time to objects, and not because of $K(\text{AOL})$.
-This is supported: a score computed from $P$ alone selects the same objects at 10\% and 25\% DRAM on all five
-GAPBS workloads, and the same first object on twoarr.
+\item \textbf{A4: \soar{} and hotness give the same result on GAPBS.} When comparing \soar{} with hotness, we noticed that the two policies were placing almost the same objects in DRAM. In graph workloads the most accessed arrays are also
+the ones that stall the CPU the most, so there was no difference to measure (H3.1). We created twoarr to have two objects with a different MLP, and there \soar{} wins. Computing the scores again without AOL,
+the choice of \soar{} was the same, so it wins thanks to the stall time and not to $K(\text{AOL})$ (H3.2).
 
-\item \textbf{A5: sssp recovers only 29\%} of the loss, although its hottest object is in DRAM. \emph{H3.3:}
-PEBS samples only demand loads, so the profile does not see prefetched remote traffic. This is supported by
-the memory-controller counters: 21\% of the DRAM reads are remote, while PEBS attributes only 11\% to the
-objects in the slow tier.
+\item \textbf{A5: sssp recovers only 29\% of the loss.} When testing \soar{} on sssp, we noticed that the execution was still slow, even if the most accessed object was in DRAM. Analyzing the memory-controller counters we noticed that
+21\% of the DRAM reads were going to the slow tier, while the profile was showing only 11\%. PEBS does not sample prefetched data, so \soar{} could not see a part of the accesses (H3.3).
 \end{itemize}
 
 \begin{figure*}[t]
@@ -605,7 +598,7 @@ is closer to DRAM.
 \end{figure}
 
 \textbf{Why \soar{} wins.} We computed the score again using only $P$, without the AOL weights, and B is still first (37.9
-against 19.4). \soar{} wins because it looks at the \emph{stall time} of the objects, and not because of $K(\text{AOL})$. This
+against 19.4). On the five GAPBS workloads too, using only $P$ gives the same objects at 10\% and 25\% DRAM. \soar{} wins because it looks at the \emph{stall time} of the objects, and not because of $K(\text{AOL})$. This
 agrees with E2, where AOL does not help.
 
 \subsection{What Profiling Does Not See}
