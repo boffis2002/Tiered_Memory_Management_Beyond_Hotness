@@ -89,7 +89,7 @@ of improvements), not the exact numbers.
 \textbf{Contributions.} We tested the three main claims of the paper on our server: hotness is not the same as
 criticality, AOL predicts the slowdown, and \soar{} improves the first placement. Table~\ref{tab:verdict} shows which
 of them hold. To do this, we had to port the \soar{} pipeline of the authors to Haswell and to a stock kernel. We fixed
-three bugs in their placement library, and we extended it to split an object between the two nodes, so that the DRAM can
+four bugs in their code, one in the clock of the allocation log and three in their placement library, and we extended it to split an object between the two nodes, so that the DRAM can
 be filled to capacity.
 
 We also wrote \emph{twoarr}, a microbenchmark with two arrays on which \soar{} and hotness choose different objects, and
@@ -361,7 +361,7 @@ LLC-stall event & \path{stalls_l2_pending} (proxy) & \path{stalls_l3_miss} \\
 \textbf{Run settings.} We used the \texttt{performance} governor, and we disabled turbo and automatic NUMA balancing. Only the
 TLB counters of E2 come from a single run with the default settings. GAPBS workloads use 8 threads pinned to node~0, E1 uses
 two threads and the other microbenchmarks one. GAPBS, twoarr and the final E2 calibration use 2\,MB transparent huge pages,
-while E1 and the first E2 calibration use 4\,KB pages. We repeated each configuration 3 times (10 for E1).
+while E1 and the first E2 calibration use 4\,KB pages. We repeated each configuration 3 times (10 for E1); a GAPBS run has 5 trials and a twoarr run 4 measured rounds, so the figures report 15 trials and 12 rounds.
 
 We share the server with other teams, so we had to leave it as we found it. From E2 on, a wrapper script applies these
 settings, runs one experiment and restores the original settings, even if the run is interrupted. We also wrote every change
